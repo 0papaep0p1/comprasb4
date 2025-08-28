@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lista de Compras</title>
+
+  <!-- Ícones para navegadores -->
+  <link rel="icon" type="image/png" sizes="32x32" href="icon.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon.png">
+
+  <!-- Ícone para iPhone/iPad (ao adicionar à tela inicial) -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+
+  <!-- Cor da barra no Android -->
+  <meta name="theme-color" content="#22004d">
+
+  <style>
+    /* ===== Reset ===== */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial;color:#e9e9f6}
+
+    /* ===== Fundo neon roxo/azul/rosa/vermelho ===== */
+    .bg{position:fixed;inset:0;z-index:-1;background:
+      radial-gradient(1400px 900px at 15% 20%, rgba(122,0,255,.35), transparent 60%),
+      radial-gradient(1000px 700px at 80% 25%, rgba(0,194,255,.35), transparent 60%),
+      radial-gradient(900px 700px at 50% 80%, rgba(255,0,92,.30), transparent 60%),
+      linear-gradient(135deg, #2b0245, #1a0030 40%, #22004d 70%, #2b0245);
+      filter:saturate(1.2) contrast(1.05);animation:floatGlow 18s ease-in-out infinite alternate}
+    @keyframes floatGlow{0%{filter:hue-rotate(0deg) saturate(1.1)}100%{filter:hue-rotate(20deg) saturate(1.25)}}
+
+    /* ===== Container ===== */
+    .wrap{min-height:100%;display:grid;place-items:start center;padding:32px}
+    .card{width:min(1100px,96vw);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);border-radius:24px;box-shadow:0 10px 35px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);padding:24px 22px}
+    .header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+    h1.title{margin:0;font-size:clamp(1.4rem,2.6vw,2rem);font-weight:900;text-shadow:0 0 14px rgba(153,0,255,.75);display:flex;align-items:center;gap:10px}
+    .dot{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#a855f7 35%,#7c3aed 60%,rgba(124,58,237,0) 70%);box-shadow:0 0 20px #a855f7,0 0 40px #00c2ff,0 0 60px #ff005c}
+
+    /* ===== Busca ===== */
+    .search{flex:1;min-width:240px;display:flex;align-items:center;gap:10px}
+    .search input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;outline:none}
+
+    /* ===== Accordion (cascata) ===== */
+    details{border:1px solid rgba(168,85,247,.25);border-radius:16px;background:rgba(18,0,34,.45);margin-top:14px;box-shadow:inset 0 0 18px rgba(124,58,237,.12)}
+    summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;display:flex;align-items:center;justify-content:space-between;user-select:none}
+    summary::-webkit-details-marker{display:none}
+    .sum-left{display:flex;gap:10px;align-items:center}
+    .badge{font-weight:900;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,.25);padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.08)}
+    .chev{transition:transform .2s ease}
+    details[open] .chev{transform:rotate(90deg)}
+
+    .section{padding:10px 14px 16px 14px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(280px,1fr));gap:12px}
+    @media (max-width:720px){.grid{grid-template-columns:1fr}}
+
+    /* ===== Item ===== */
+    .item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px}
+    .label{font-weight:700}
+    .controls{display:flex;align-items:center;gap:10px}
+    .btn{--pad:10px;--rad:12px;appearance:none;border:0;border-radius:var(--rad);padding:var(--pad) 14px;font-weight:900;font-size:1rem;cursor:pointer;color:#0a0014;background:linear-gradient(180deg,#fdfdfd,#d7d7ff);box-shadow:0 6px 20px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.35) inset;transition:transform .06s ease,filter .2s ease}
+    .btn:active{transform:translateY(1px) scale(.99)}
+    .btn-ghost{background:transparent;color:#f0e9ff;border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 0 20px rgba(124,58,237,.15),0 0 0 1px rgba(255,255,255,.06)}
+    .qty{min-width:40px;text-align:center;font-variant-numeric:tabular-nums;font-weight:900;font-size:1.05rem;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+
+    /* ===== Rodapé ===== */
+    .footer{position:sticky;bottom:0;left:0;right:0;margin-top:16px;padding-top:12px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35));backdrop-filter:blur(4px)}
+    .footer-inner{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 14px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03))}
+    .totals{font-weight:800}
+    .cta{position:relative;border:none;cursor:pointer;font-weight:900;letter-spacing:.3px;padding:14px 18px;border-radius:16px;font-size:1.05rem;color:#0a0014;background:linear-gradient(180deg,#00f0ff,#00c2ff 60%,#82fff7);box-shadow:0 10px 28px rgba(0,194,255,.5),0 0 0 1px rgba(255,255,255,.6) inset;transition:transform .06s ease,box-shadow .2s ease,filter .2s ease}
+    .cta:active{transform:translateY(1px) scale(.99)}
+    .hint{font-size:.85rem;opacity:.85;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="card">
+      <div class="header">
+        <h1 class="title"><span class="dot"></span>Lista de Compras</h1>
+        <div class="search">
+          <input id="search" type="search" placeholder="Filtrar itens (ex.: arroz, detergente, carne)…" />
+        </div>
+      </div>
+
+      <!-- Seções em cascata -->
+      <div id="accordion"></div>
+
+      <div class="footer">
+        <div class="footer-inner">
+          <div class="totals">Total selecionado: <span id="total">0</span></div>
+          <button id="sendBtn" class="cta">Enviar no WhatsApp</button>
+        </div>
+  
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Número opcional para envio direto (apenas dígitos: DDI+DDD+número). Ex.: "5548999999999"
+    const WHATS_NUMBER = "";
+
+    // ====== Catálogo por categorias ======
+    const CATALOG = {
+      "CARNES": [
+        "BIFE BOVINO - Pct 1Kg", "BACON (carne)", "CARNE DE PANELA 1KG", "CARNE MOÍDA - Pct 1Kg",
+        "CARNE SUINA", "COXA / SOBRECOXA", "LINGUIÇA - Pct 800gr", "MORTADELA", "PRESUNTO", "SALSICHA", "SASSAMI"
+      ],
+      "RESERVA (não perecíveis)": [
+        "ADOÇANTE","ACHOCOLATADO EM PÓ","AÇUCAR","ARROZ","CAFÉ","AZEITE DE OLIVA","AMIDO DE MILHO","CANELA",
+        "COCO RALADO","COLORAU","COMINHO","CREME DE LEITE","DOCE DE FRUTA","DOCE DE LEITE","ERVILHA","EXTRATO TOMATE",
+        "FARINHA DE MANDIOCA","FARINHA DE MILHO","FEIJÃO","FERMENTO","LEITE - 1 Litro","LEITE CONDENSADO","MILHO ENLATADO",
+        "MILHO PIPOCA","MACARRÃO","MAIONESE HELMANS","MANTEIGA","MARGARINA","ÓLEO SOJA","POLVILHO","QUEIJO - COLONIAL 1KG",
+        "SAL","TRIGO","VINAGRE"
+      ],
+      "LIMPEZA & HIGIENE": [
+        "ALCOOL EM GEL","ALCOOL LIQUIDO","AGUA SANITARIA","DESENGRIPANTE","DESINFETANTE","DETERGENTE","ESCOVA DE NYLON",
+        "ESPONJA DE LOUÇA","LIMPA VIDROS","LUVA NITRILICA","PAPEL HIGIENICO","PAPEL TOALHA","REFIL MOP","SABÃO EM PÓ 4kg",
+        "SABONETE LIQUIDO","SACO DE LIXO 100","SACO DE LIXO 30","SACO DE LIXO 50","SBP","PRETEADOR DE PNEUS","CERA AUTOMOTIVA"
+      ],
+      "UTILIDADES DE COZINHA": [
+        "PAPEL ALUMINIO","PAPEL MANTEIGA","PLASTICO FILME","SAQUINHO DE FREEZER"
+      ]
+    };
+
+    // ====== Estado ======
+    const state = {}; // { label: qtd }
+    // preload com zero
+    Object.values(CATALOG).flat().forEach(lbl => state[lbl] = 0);
+
+    // ====== Utils ======
+    const makeId = (s)=> s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+
+    const accordion = document.getElementById('accordion');
+    const totalEl = document.getElementById('total');
+    const searchInput = document.getElementById('search');
+    const sendBtn = document.getElementById('sendBtn');
+
+    function sectionCount(items){
+      return items.reduce((acc,lbl)=>acc + (state[lbl]||0),0);
+    }
+
+    function renderItem(label){
+      const id = makeId(label);
+      return `
+        <div class="item" data-label="${label}" data-id="${id}">
+          <div class="label">${label}</div>
+          <div class="controls">
+            <button class="btn btn-ghost" data-action="dec" aria-label="Diminuir ${label}">−</button>
+            <div class="qty" id="qtd-${id}" aria-live="polite" aria-atomic="true">${state[label]}</div>
+            <button class="btn" data-action="inc" aria-label="Aumentar ${label}">＋</button>
+          </div>
+        </div>`
+    }
+
+    function render(){
+      accordion.innerHTML = '';
+      Object.entries(CATALOG).forEach(([group, items], idx)=>{
+        const count = sectionCount(items);
+        const openAttr = idx === 0 ? ' open' : '';
+        const itemsHTML = items.map(renderItem).join('');
+        accordion.insertAdjacentHTML('beforeend', `
+          <details${openAttr} data-group="${group}">
+            <summary>
+              <div class="sum-left">
+                <span>${group}</span>
+                <span class="badge" id="badge-${makeId(group)}">${count}</span>
+              </div>
+              <span class="chev">▶</span>
+            </summary>
+            <div class="section">
+              <div class="grid">${itemsHTML}</div>
+            </div>
+          </details>
+        `);
+      });
+      updateTotals();
+    }
+
+    function updateTotals(){
+      // total geral
+      const totalAll = Object.values(state).reduce((a,b)=>a+b,0);
+      totalEl.textContent = totalAll;
+      // badges por grupo
+      Object.entries(CATALOG).forEach(([group, items])=>{
+        const badge = document.getElementById(`badge-${makeId(group)}`);
+        if(badge) badge.textContent = sectionCount(items);
+      });
+    }
+
+    // Delegação de eventos para +/−
+    accordion.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.getAttribute('data-action');
+      const itemEl = btn.closest('.item');
+      if(!itemEl) return;
+      const label = itemEl.getAttribute('data-label');
+      if(!(label in state)) return;
+
+      if(action === 'inc') state[label]++;
+      if(action === 'dec') state[label] = Math.max(0, state[label]-1);
+
+      // Atualiza UI pontual
+      const qtyEl = itemEl.querySelector('.qty');
+      qtyEl.textContent = state[label];
+      updateTotals();
+    });
+
+    // Filtro por texto
+    searchInput.addEventListener('input', ()=>{
+      const q = searchInput.value.trim().toLowerCase();
+      document.querySelectorAll('#accordion details').forEach(sec=>{
+        const group = sec.getAttribute('data-group');
+        const items = CATALOG[group];
+        let visibleCount = 0;
+        sec.querySelectorAll('.item').forEach(it=>{
+          const lbl = it.getAttribute('data-label');
+          const show = !q || lbl.toLowerCase().includes(q);
+          it.style.display = show ? '' : 'none';
+          if(show) visibleCount++;
+        });
+        // Se nenhum item do grupo casa com o filtro, esconde a seção
+        sec.style.display = visibleCount ? '' : 'none';
+      });
+    });
+
+    // WhatsApp
+    function buildMessage(){
+      const lines = ['*Lista de Compras:*'];
+      Object.entries(CATALOG).forEach(([group, items])=>{
+        const selected = items.filter(lbl => (state[lbl]||0) > 0);
+        if(selected.length){
+          lines.push(`\n*${group}*`);
+          selected.forEach(lbl=>{
+            lines.push(`- ${lbl}: ${state[lbl]}`);
+          });
+        }
+      });
+      const totalAll = Object.values(state).reduce((a,b)=>a+b,0);
+      lines.push(`\n*Total:* ${totalAll}`);
+      return lines.join('\n');
+    }
+
+    sendBtn.addEventListener('click', ()=>{
+      const total = Object.values(state).reduce((a,b)=>a+b,0);
+      if(total === 0){
+        sendBtn.style.filter='grayscale(.4) brightness(.85)';
+        setTimeout(()=>sendBtn.style.filter='',250);
+        alert('Adicione itens à lista antes de enviar.');
+        return;
+      }
+      const msg = encodeURIComponent(buildMessage());
+      const base = 'https://wa.me/';
+      const url = WHATS_NUMBER ? `${base}${WHATS_NUMBER}?text=${msg}` : `${base}?text=${msg}`;
+      window.open(url,'_blank');
+    });
+
+    render();
+  </script>
+</body>
+</html>
+
+
+
